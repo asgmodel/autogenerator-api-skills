@@ -1,8 +1,21 @@
 # ConditionChecker contract (source-reviewed)
 
+The source of truth for how the checker behaves at runtime. Other guides link here instead of repeating these rules.
+
 ## Version boundary
 
 Source: [WasmAI.ConditionChecker @ 8cba67f](https://github.com/asgmodel/WasmAI.ConditionChecker/tree/8cba67f2d8b07a1cb6595b7d88317f0488186c6c), whose csproj declares 1.0.0. [WasmAI.AutoGenerator.API @ 4ef638f](https://github.com/asgmodel/WasmAI.AutoGenerator.API/tree/4ef638f1d1c6209d633f76e1d5bc6b8e309dff02) references package 1.0.1. Do not assume identical binaries. Inspect the target's resolved package or matching source and run the contract tests for it. The rules below describe the pinned source, not proof of the published package's behavior.
+
+## Rules at a glance
+
+1. **One owner per enum.** Registering the same enum type from two validators replaces the first provider.
+2. **One handler per state.** The provider uses the first handler; several handlers do not mean AND.
+3. **Exact handler shape:** `private Task<ConditionResult> X(DataFilter<TValue, TModel> f)` on the concrete validator class.
+4. **Attribute `Value` overrides the caller.** Use it only for fixed constants of the matching type; leave it unset for runtime comparisons.
+5. **Nullable value types** (`bool?`, `int?`) for required inputs, so an absent value fails instead of defaulting.
+6. **Message goes in `Message`:** `ToFailureAsync(null, "…")`, or `ToFailure(null, "…")` after `await`.
+7. **Strict success:** only `Success == true` passes. Use `CheckAndResultAsync` / `CheckAsync`, never the fail-open aggregates listed below.
+8. **Scoped only.** One checker per scope; never capture it in a singleton. Never trust a client-supplied `Share` for existence or authorization.
 
 ## Actual execution
 
@@ -33,11 +46,11 @@ flowchart TD
 
 ## Value and model resolution
 
-- Caller-supplied comparison: leave attribute Value unset; invoke with `new DataFilter { Id = id, Value = expected }`. For mandatory value types use nullable TValue (e.g. bool?) and require HasValue or a type pattern; otherwise an absent/wrongly typed input silently defaults to false or zero. Do not convert a string "false" automatically.
-- Fixed rule: set attribute Value to an actual constant of the matching type. It overrides the caller's typed value after copying, before model resolution. Several distinct states can share one method and have different constants. A string feature name such as "category" overrides an actual requested string; it is NOT a feature-key lookup. Keep external feature keys in an explicit host mapping or Name/Items as appropriate, not attribute Value for dynamic comparison.
-- `IsCachability` controls MapTo/GetModel, not a result cache. Default true: fetch when Id != null and typed Share is null. False: do not fetch; require supplied model/value as appropriate. Existing Share wins even when Id differs. Never trust client Share for persisted existence, ownership or authorization; use a trusted loaded model or ID-only lookup with actual tenant constraints. The original EF adapter uses FindAsync; it is not an authorization policy.
-- Prefer base GetModel. No static cache; keep scoped EF context. If calling with a typed filter populated through hidden properties, the generic copy reads base values and can lose them. Use plain DataFilter with boxed Value/Share at dispatch; inside the handler use the typed properties.
-- Avoid using DataFilter<T> alone in attribute handlers of TBaseValidatorContext; the actual delegate shape is DataFilter<TValue,TModel>. Inspect different base classes separately.
+- **Caller-supplied comparison.** Leave the attribute `Value` unset and call with `new DataFilter { Id = id, Value = expected }`. For mandatory value types use a nullable `TValue` (for example `bool?`) and require `HasValue` or a type pattern; otherwise an absent or wrongly typed input silently becomes `false` or `0`. Do not convert the string `"false"` automatically.
+- **Fixed rule.** Set the attribute `Value` to a constant of the matching type. It overrides the caller's typed value after copying, before model resolution. Several states can share one method with different constants. A string such as `"category"` overrides the real requested string; it is **not** a feature-key lookup. Keep external feature keys in an explicit host mapping (or `Name` / `Items`), never in the attribute `Value` of a dynamic comparison.
+- **`IsCachability`** controls `MapTo` / `GetModel`; it is not a result cache. When `true` (the default), the model is fetched if `Id != null` and the typed `Share` is null. When `false`, nothing is fetched, so the caller must supply the model or value. An existing `Share` wins even if `Id` points elsewhere. Never trust a client-supplied `Share` for existence, ownership or authorization; use a trusted loaded model or an ID-only lookup with the real tenant constraints. The original EF adapter uses `FindAsync`, which is not an authorization policy.
+- **Model loading.** Prefer the base `GetModel`. No static caches; keep the scoped EF context. A typed filter populated through its hidden (`new`) properties loses those values when the generic copy reads the base ones, so dispatch with a plain `DataFilter` carrying boxed `Value` / `Share`, and use the typed properties inside the handler.
+- **Delegate shape.** In `TBaseValidatorContext` handlers, use `DataFilter<TValue, TModel>`, not `DataFilter<T>`. Inspect other base classes separately.
 
 ## Result factories and consumers
 

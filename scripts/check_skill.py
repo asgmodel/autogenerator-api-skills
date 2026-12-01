@@ -12,7 +12,11 @@ def require(test, message):
 
 entry = (skill / "SKILL.md").read_text(encoding="utf-8")
 require(entry.startswith("---\nname: autogenerator-api-skills\n"), "skill frontmatter/name mismatch")
-require(re.search(r"^description: .+", entry, re.M) is not None, "missing description")
+description = re.search(r"^description: (.+)$", entry, re.M)
+require(description is not None, "missing description")
+if description:
+    require(len(description[1]) <= 1024, "description longer than 1024 characters")
+require(len(entry.splitlines()) <= 500, "SKILL.md longer than 500 lines; move detail to references")
 for path in [root / "README.md", *skill.rglob("*.md")]:
     for link in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
         if link.startswith(("https://", "http://", "#", "mailto:")):
