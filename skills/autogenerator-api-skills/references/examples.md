@@ -24,4 +24,13 @@ See the five general user-facing prompts in [the main ontology](architecture.jso
 
 ## Adding a verified example
 
-For each section, record the source version, required host files, exact command or API, expected output paths, actual diff and test results. Keep secrets and real customer data outside the repository. Add only verified commands; do not infer unsupported generator methods or flags. A maintainer-supplied Condition Validator example is now available; its runtime checks and detailed examples of other generator modes and procedures remain pending.
+For each new example, record:
+
+- the source version and the host files it needs;
+- the exact command or API call;
+- the expected output paths;
+- the actual diff and test results.
+
+Keep secrets and real customer data out of the repository, and add only commands you have verified; never infer generator methods or flags.
+
+**Status:** the Product / Category validators are compiled and run by the smoke harness. The ModelAI Condition Validator is documented with a corrected version but is not compiled here. Verified examples for the Share, DSO and procedure scenarios are still pending.

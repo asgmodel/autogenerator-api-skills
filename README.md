@@ -1,35 +1,50 @@
 # AutoGenerator API Skills
 
 [![skills.sh](https://skills.sh/b/asgmodel/autogenerator-api-skills)](https://skills.sh/asgmodel/autogenerator-api-skills)
+[![Verify skills](https://github.com/asgmodel/autogenerator-api-skills/actions/workflows/verify-skills.yml/badge.svg)](https://github.com/asgmodel/autogenerator-api-skills/actions/workflows/verify-skills.yml)
 
-Agent skills for ASP.NET Core backend generation with [WasmAI.AutoGenerator.API](https://github.com/asgmodel/WasmAI.AutoGenerator.API). The initial release contains one core skill, with focused references for each generation mode. It guides an AI coding agent in using the upstream generator; installing the skill does not install the .NET package or generate code on its own.
+An agent skill that teaches AI coding agents to build and maintain ASP.NET Core backends with [WasmAI.AutoGenerator.API](https://github.com/asgmodel/WasmAI.AutoGenerator.API) and [WasmAI.ConditionChecker](https://github.com/asgmodel/WasmAI.ConditionChecker).
+
+The skill guides the agent; it does not install the .NET package or generate code by itself. The generator does the mechanical scaffolding, and the agent writes the business rules, integrates the layers and verifies the result.
+
+## What it covers
+
+| Area | Coverage |
+| --- | --- |
+| Host and models | .NET 8, EF Core, `ITModel`, `DbContext` and assembly discovery — [generation guide](skills/autogenerator-api-skills/references/generation.md) |
+| Generation | Standard CRUD and the BPR Builder, Share and DSO modes — [generation guide](skills/autogenerator-api-skills/references/generation.md#5-recommend-one-bpr-mode-and-hand-off-the-command) |
+| ConditionChecker runtime | Source-reviewed contracts, binding, lookup and failure behavior — [contract](skills/autogenerator-api-skills/references/condition-checker.md) |
+| Validator generation | Template, Product / Category examples and a test matrix — [validator guide](skills/autogenerator-api-skills/references/validator-generation.md) |
+| Condition Validators | Attribute registration, typed filters, nested checks and a corrected legacy example — [ModelAI example](skills/autogenerator-api-skills/references/condition-validators.md) |
+| Integration and DI | Lifetimes, injector, procedures and scope safety — [integration guide](skills/autogenerator-api-skills/references/ai-generation.md) |
+| Source landmarks | Where to look in the upstream repository — [landmarks](skills/autogenerator-api-skills/references/repository.md) |
+| Architecture | Dependency and verification ontology — [architecture.jsonld](skills/autogenerator-api-skills/references/architecture.jsonld) |
+| Quality | Safe regeneration, build, tests and troubleshooting — [scenarios](skills/autogenerator-api-skills/references/examples.md) |
 
 ## Install
 
-Run inside the consuming project with a supported Node.js version and the [Skills CLI](https://www.skills.sh/docs/cli):
+Run inside the consuming project, with a supported Node.js version and the [Skills CLI](https://www.skills.sh/docs/cli):
 
 ```bash
 npx skills add asgmodel/autogenerator-api-skills --list
 npx skills add asgmodel/autogenerator-api-skills --skill autogenerator-api-skills
 ```
 
-For Codex specifically:
+For Codex:
 
 ```bash
 npx skills add asgmodel/autogenerator-api-skills --skill autogenerator-api-skills -a codex
 ```
 
-To inspect the unpacked local project from its root instead, use `npx skills add . --list`.
+To check a local checkout of this repository, run `npx skills add . --list` from its root.
 
 ## Use
 
-Open the target project in a compatible coding agent after installation. Invoke the skill by name in natural language; no separate ontology installation or execution is required. The [architecture ontology](skills/autogenerator-api-skills/references/architecture.jsonld) maps these requests to applicable stages.
-
-Open the target ASP.NET Core project in your coding agent and request, for example:
+Open the target ASP.NET Core project in your coding agent and ask for the skill by name, for example:
 
 > Use autogenerator-api-skills to inspect my Product entity, generate Builder CRUD in an isolated checkout, preserve custom code, and report the build and test results.
 
-The agent follows the [mandatory core generation procedure](skills/autogenerator-api-skills/references/generation.md) for new or complete backends. For targeted fixes it reuses existing stages.
+For a new or complete backend the agent follows the [core generation procedure](skills/autogenerator-api-skills/references/generation.md). For a targeted fix it reuses the stages that are already done.
 
 ```mermaid
 flowchart TD
@@ -43,11 +58,11 @@ flowchart TD
     H --> I[Build, test and report evidence]
 ```
 
-The agent provides the package link, actual project directory and ready-to-run generation command; execution is optional when requested and available. The default for a simple new CRUD resource is Builder, not every mode at once.
+The agent gives you the package link, the project directory and a ready-to-run generation command, and runs it itself only when you ask. For a simple new CRUD resource the default mode is **Builder**, not every mode at once.
 
 ## Ready-to-use requests (Arabic)
 
-Copy a request into your coding agent and adapt the domain to your project. These five prompts mirror the UsageExample nodes in the main ontology.
+Copy a request into your coding agent and adapt the domain to your project. These five prompts mirror the `UsageExample` nodes in the [architecture ontology](skills/autogenerator-api-skills/references/architecture.jsonld).
 
 ### توليد مشروع كامل
 
@@ -69,64 +84,44 @@ Copy a request into your coding agent and adapt the domain to your project. Thes
 
 > استخدم autogenerator-api-skills لتحليل المعمارية الحالية وإصلاح أخطاء DI والـ Validators والـ Repositories والتحقق من البناء.
 
-## Sections
-
-| Section | Coverage |
-| --- | --- |
-| Host and model | .NET 8 snapshot, EF Core, ITModel, DbContext and assembly discovery |
-| Generation | Standard CRUD, BPR Builder DTO, Share DTO and DSO |
-| Integration | Controllers, repositories, validators, DI and AutoMapper |
-| ConditionChecker runtime | [Source-reviewed contracts, binding, lookup and failure behavior](skills/autogenerator-api-skills/references/condition-checker.md) |
-| Validator generation | [Canonical C# template, Product/Category examples and checker usage](skills/autogenerator-api-skills/references/validator-generation.md) |
-| Condition Validators | [Attribute registration, feature keys, typed filters and nested checks](skills/autogenerator-api-skills/references/condition-validators.md) |
-| Infrastructure | SQL Server, Swagger and authentication configuration |
-| AI-native generation | [Agent-driven model/validator generation, DI and procedure integration](skills/autogenerator-api-skills/references/ai-generation.md) |
-| Architecture | [Minimal dependency and verification ontology](skills/autogenerator-api-skills/references/architecture.jsonld) |
-| Quality | Safe regeneration, build, tests and troubleshooting |
-
-Read the [core skill](skills/autogenerator-api-skills/SKILL.md), [generation guide](skills/autogenerator-api-skills/references/generation.md), [source compatibility notes](skills/autogenerator-api-skills/references/repository.md) and [usage scenarios](skills/autogenerator-api-skills/references/examples.md).
-
 ## Generator commands
 
-The original reference was reviewed against a specific upstream commit. Verify the installed version and run from the consuming startup project, ideally in an isolated checkout:
+Run from the consuming startup project, ideally in an isolated checkout, after checking the installed version:
 
-```bash
-dotnet run -- generate
-dotnet run -- generate /bpr c:build
-dotnet run -- generate /bpr c:share
-dotnet run -- generate /bpr c:dso
-dotnet run -- generate /bpr c:all
-```
+| Mode | Command |
+| --- | --- |
+| Standard | `dotnet run -- generate` |
+| Builder (default) | `dotnet run -- generate /bpr c:build` |
+| Share | `dotnet run -- generate /bpr c:share` |
+| DSO | `dotnet run -- generate /bpr c:dso` |
+| All | `dotnet run -- generate /bpr c:all` |
 
-Select one mode for the requested task; these are alternatives, not a mandatory sequence. The reviewed parser handles c:all differently from SetGenType; verify actual output before recommending it. For the source-documented installation see [NuGet](https://www.nuget.org/packages/WasmAI.AutoGenerator.API) and the core procedure. Check the generated files, preserve manual logic, build and run available tests. See the generation guide for merge and auth flags and their caveats.
+These are alternatives, not a sequence: pick one. In the reviewed source, `c:all` is parsed differently from the other modes, so check its real output before relying on it. Merge and auth flags, and their caveats, are in the [generation guide](skills/autogenerator-api-skills/references/generation.md#advanced-flags-and-compatibility). Package: [NuGet](https://www.nuget.org/packages/WasmAI.AutoGenerator.API).
 
 ## Repository layout
 
 ```text
 skills/
   autogenerator-api-skills/
-    SKILL.md
-    agents/openai.yaml
+    SKILL.md                         # entry point the agent loads
+    agents/openai.yaml               # Codex metadata
     assets/icon.svg
     assets/templates/ValidatorContext.cs.txt
-    assets/examples/validators/  # Model and validator examples
+    assets/examples/validators/      # example models and validators (compiled by the smoke test)
     references/
-      generation.md
-      repository.md
-      examples.md
-      condition-validators.md
-      condition-checker.md
+      generation.md                  # core procedure
+      condition-checker.md           # runtime contract (source of truth)
       validator-generation.md
-      ai-generation.md
-      architecture.jsonld
-README.md
+      condition-validators.md        # legacy ModelAI example, defects and fix
+      ai-generation.md               # DI, lifetimes, procedures
+      repository.md                  # upstream source landmarks
+      examples.md                    # scenarios
+      architecture.jsonld            # dependency ontology
+scripts/                             # verification
+tests/ValidatorSmoke/                # runtime smoke harness
 ```
 
-## Publishing and maintenance
-
-Verify discovery with the `--list` command and install the skill from the public repository. The Skills.sh leaderboard is based on installation telemetry; publication alone does not guarantee immediate listing. See the [Skills.sh FAQ](https://www.skills.sh/docs/faq).
-
-Keep detailed generator and procedure examples in the references directory as they become available. Do not claim runtime compatibility without checking the resolved package and running the relevant tests. No upstream source code is bundled in this repository; the provided skill references an upstream source snapshot.
+No upstream source code is bundled; the references point at pinned upstream commits.
 
 ## Verification
 
@@ -135,4 +130,14 @@ python3 scripts/check_skill.py
 bash scripts/test-validators.sh
 ```
 
-The runtime harness requires Git, .NET 8 and network access to GitHub/NuGet. It tests the pinned Checker source (declares 1.0.0) and package 1.0.1 referenced by the AutoGenerator API, using actual wrapper source and an in-memory host adapter. It compiles the shared example assets; it does not replace the target application's EF integration tests. Check GitHub Actions or the local exit status for actual results.
+- `check_skill.py` checks the skill frontmatter, every relative link, the ontology graph (no dangling edges or cycles), that README prompts match the ontology, and that example enums match their attribute bindings.
+- `test-validators.sh` needs Git, .NET 8 and network access to GitHub and NuGet. It compiles the example validators with the real API wrapper code and an in-memory host, and runs them against both the pinned checker source (declares 1.0.0) and the published 1.0.1 package. It does not replace the target application's own EF integration tests.
+
+Both run in GitHub Actions on every push and pull request.
+
+## Maintenance
+
+- Keep detailed generator and procedure examples in `references/`, and add only commands you have verified.
+- Do not claim runtime compatibility without checking the resolved package and running the relevant tests.
+- When you change a README prompt, change the matching `UsageExample` in the ontology too; the check script enforces this.
+- The Skills.sh leaderboard is based on install telemetry, so publishing alone does not guarantee a listing. See the [Skills.sh FAQ](https://www.skills.sh/docs/faq).

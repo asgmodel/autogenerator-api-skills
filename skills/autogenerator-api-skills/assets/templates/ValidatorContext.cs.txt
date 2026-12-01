@@ -1,4 +1,14 @@
-// Replace all __TOKENS__ using the target host. This is a template, not a compiled source file.
+// Validator template — not a compiled source file.
+// Replace every __TOKEN__ with values from the target host:
+//   __MODEL__                     entity class name (e.g. Product)
+//   __MODEL_NAMESPACE__           namespace of the entity
+//   __HOST_VALIDATOR_NAMESPACE__  namespace of the host's generated ValidatorContext / ITValidator
+//   __VALIDATOR_NAMESPACE__       namespace for this validator
+//   __STATE__                     enum member for the rule (e.g. HasValidPrice)
+//   __VALUE_TYPE__                TValue; use a nullable type (bool?, int?) for required value inputs
+//   __PREDICATE__                 boolean expression over f.Share and f.Value
+//   __FAILURE_MESSAGE__           readable message shown on failure
+// Rules: see references/condition-checker.md.
 using System.Threading.Tasks;
 using AutoGenerator.Conditions;
 using WasmAI.ConditionChecker.Base;
@@ -18,23 +28,24 @@ public class __MODEL__ValidatorContext
 {
     public __MODEL__ValidatorContext(IConditionChecker checker) : base(checker) { }
 
+    // Attribute mode: handlers below are discovered by reflection.
     protected override void InitializeConditions() { }
 
     [RegisterConditionValidator(typeof(__MODEL__ValidatorStates),
-        __MODEL__ValidatorStates.IsFound, "Model is not found.")]
+        __MODEL__ValidatorStates.IsFound, "__MODEL__ not found.")]
     private Task<ConditionResult> ValidateFound(DataFilter<string, __MODEL__> f)
         => f.Share is not null
             ? ConditionResult.ToSuccessAsync(f.Share)
-            : ConditionResult.ToFailureAsync(null, "Model is not found.");
+            : ConditionResult.ToFailureAsync(null, "__MODEL__ not found.");
 
-    // Dynamic comparison: no attribute Value. For required value types use nullable TValue
-    // and validate presence; for fixed rules set a matching typed attribute constant instead.
+    // Dynamic comparison: no attribute Value, so the caller's value is used.
+    // For a fixed rule, set Value = <constant of __VALUE_TYPE__> on the attribute instead.
     [RegisterConditionValidator(typeof(__MODEL__ValidatorStates),
         __MODEL__ValidatorStates.__STATE__, "__FAILURE_MESSAGE__")]
     private Task<ConditionResult> ValidateRule(DataFilter<__VALUE_TYPE__, __MODEL__> f)
     {
         if (f.Share is null)
-            return ConditionResult.ToFailureAsync(null, "Model is not found.");
+            return ConditionResult.ToFailureAsync(null, "__MODEL__ not found.");
 
         return __PREDICATE__
             ? ConditionResult.ToSuccessAsync(f.Share)

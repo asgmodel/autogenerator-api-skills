@@ -1,51 +1,97 @@
 # Validator generation
 
-Read [ConditionChecker contract](condition-checker.md) first; it is the source of truth for pinned runtime behavior. Use this document for the generation procedure, not a second list of runtime semantics.
+How to plan, write and verify condition validators. The [ConditionChecker contract](condition-checker.md) is the source of truth for runtime behavior; this guide does not repeat it.
 
-## Abstract input and output
+## Inputs and outputs
 
-Input: target entity declaration, key/relationships, existing validators, operation constraints, resolved checker version, namespaces, DI. Output: one enum owner, typed attributed handlers, consumer integration and tests. Generate from actual model/domain contracts; Product and Category are examples, not required architecture entities. For each proposed state plan its predicate, input source (ID, trusted model, caller comparison, fixed constant), TValue, failure message, payload type, dependency states and test cases. Account for each relevant property without inventing mandatory rules. Preserve existing names, keys, enum IDs and custom behavior.
+**You need:** the entity declaration, its key and relationships, existing validators, the operation's constraints, the resolved checker version, namespaces and DI setup.
+
+**You produce:** one enum owned by one validator, typed attributed handlers, the consumer integration, and tests.
+
+Generate from the target's real model and domain rules. Product and Category below are examples, not entities every project needs. Preserve existing names, feature keys, enum values and custom behavior.
+
+## Plan each state first
+
+Before writing code, fill in one row per state. Cover every relevant property, but do not invent rules the domain does not require.
+
+| State | Predicate | Input source | `TValue` | Failure message | Success payload | Depends on | Tests |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `IsFound` | entity exists | ID → trusted lookup | `string` | "Product not found." | `Product` | — | missing ID, unknown ID |
+| `MatchesActive` | `IsActive == expected` | caller value | `bool?` | "Active state does not match." | `Product` | `IsFound` | true, false, absent |
+| `IsDigital` | `Kind == "digital"` | fixed attribute constant | `string` | "Product is not digital." | `Product` | `IsFound` | digital, physical, caller override |
+| `CanPublish` | name, tags, price, active category | composite | `string` | first failing rule | `Product` | the rules it composes | each failure path, full pass |
+
+Input source is one of: **ID** (trusted server-side lookup), **trusted model**, **caller value**, or **fixed constant**.
 
 ## Generate
 
-1. Inspect actual host wrappers and registration. Select the existing ValidatorContext base, not FluentValidation or a replacement checker. Discover concrete types and constructor contract. Generate infrastructure only if absent; use the AutoGenerator for supported scaffolding.
-2. Apply [the substitution template](../assets/templates/ValidatorContext.cs.txt); replace tokens with real types, namespace and predicate. Use private Task<ConditionResult> handlers with exact DataFilter<TValue,TModel> signature. Keep InitializeConditions empty for attribute mode. No duplicated enum owners/states or hardcoded success. Distinguish fixed attribute values from caller values per contract.
-3. Reuse pure helpers and checker calls to related registered states; compose ordered conditions and propagate failures. Prefer actual model lookup via existing host, no per-request state in a singleton. Do not rely on CheckAllAsync or the fail-open helpers listed in the contract.
-4. Integrate through existing controller/service/procedure only as requested. Authorization and business rules are separate; use trusted identity, authorized lookups and established response contract. Stop before side effects on failure.
-5. Build and test each state via the actual checker. Verify binding, messages vs payload, nullable inputs, fixed-value override, missing registration, nested results, scope isolation, and failure paths. Capture evidence in target project only.
+1. **Inspect the host.** Find the existing wrapper and registration, the concrete `ValidatorContext` base and its constructor. Do not switch to FluentValidation or a replacement checker. Generate infrastructure only if it is missing, and let AutoGenerator scaffold what it supports.
+2. **Fill the template.** Copy [the template](../assets/templates/ValidatorContext.cs.txt) and replace every `__TOKEN__` with real types, namespaces and predicates.
+   - Handlers: `private Task<ConditionResult> Name(DataFilter<TValue, TModel> f)`.
+   - Keep `InitializeConditions()` empty in attribute mode.
+   - No duplicate enum owners or states, and no hard-coded success.
+   - Distinguish fixed attribute values from caller values, as the contract describes.
+3. **Compose, don't duplicate.** Reuse pure helpers and checker calls to related registered states. Run conditions in order and return the first failure. Load models through the existing host, and keep no per-request state in a singleton. Never rely on `CheckAllAsync` or the other fail-open helpers in the contract.
+4. **Integrate only as requested,** through the existing controller, service or procedure. Keep authorization separate from business rules: use the trusted identity, authorized lookups and the established response contract. Stop before any side effect when a condition fails.
+5. **Build and test every state** through the real checker (see the matrix below). Keep the evidence in the target project.
 
 ## Examples
 
-| File | Illustrates |
+| File | Shows |
 | --- | --- |
-| [Models](../assets/examples/validators/Models.cs.txt) | Example ITModel entities |
+| [Models](../assets/examples/validators/Models.cs.txt) | Example `ITModel` entities |
 | [Category](../assets/examples/validators/CategoryValidator.cs.txt) | Existence and active state |
-| [Product](../assets/examples/validators/ProductValidator.cs.txt) | Property, dynamic nullable bool, list, multiple attributes on one handler, fixed constants, related validator, composite publication |
-| [Original ModelAI](condition-validators.md) | Historical maintainer example; read compatibility warning before reuse |
+| [Product](../assets/examples/validators/ProductValidator.cs.txt) | Property rules, dynamic nullable `bool`, list input, two attributes on one handler, fixed constants, a related validator, and a composite publication gate |
+| [ModelAI (legacy)](condition-validators.md) | Historical maintainer example with a defects table and a corrected version |
 
-Examples are domain-specific illustrations, not production code. Nonnegative price, optional HTTP(S) URL and required tags are assumptions for this example. Keep actual host model and authorization rules.
+The examples are illustrations, not production code. Non-negative price, optional HTTP(S) URL and required tags are assumptions made for the example.
+
+### Calling the checker
 
 ```csharp
-// Persisted entity lookup (use authorized server-side ID).
+// Persisted entity lookup (use an authorized, server-side ID).
 var found = await _checker.CheckAndResultAsync(ProductValidatorStates.IsFound, productId);
 
-// Runtime comparison: explicitly supply typed value, no attribute default.
+// Runtime comparison: the caller supplies a typed value; no attribute default.
 var match = await _checker.CheckAndResultAsync(
     ProductValidatorStates.MatchesActive, new DataFilter { Id = productId, Value = false });
 
-// Fixed comparison: attribute supplies "digital".
+// Fixed comparison: the attribute supplies "digital".
 var digital = await _checker.CheckAndResultAsync(ProductValidatorStates.IsDigital, productId);
 
-// Composite gate with strict success and preserved message.
+// Composite gate: strict success and the original failure message.
 var canPublish = await _checker.CheckAndResultAsync(ProductValidatorStates.CanPublish, productId);
 if (canPublish.Success != true)
 {
-    // Return the host's safe failure response; do not execute the operation.
+    // Return the host's safe failure response; do not run the operation.
 }
 ```
 
 ## Verification
 
-The repository smoke harness exercises actual source and, optionally, published 1.0.1. It compiles the very example files above, with real API wrapper code and a minimal in-memory host. It is not proof of the full ASP.NET/EF production pipeline. Run `python3 scripts/check_skill.py` for static structure and `bash scripts/test-validators.sh` for both runtime targets. See the root README. In consuming projects run their own build, EF/DI and integration tests. Report blocked checks rather than asserting compatibility.
+From the repository root:
 
-Expected: missing entity/state fails; required blank values fail; optional null URL passes, invalid scheme fails; explicit false matches false but absent/wrong type fails; fixed attribute overrides caller; runtime string is preserved; list matching works; nested missing/inactive fails, active passes; composite stops on failure; scoped checker does not leak model state; failure Message contains text and Result is not a message string.
+```bash
+python3 scripts/check_skill.py      # static structure, links and example bindings
+bash scripts/test-validators.sh     # compiles and runs the examples against the pinned checker
+```
+
+The smoke harness compiles the example files above with the real API wrapper code and a minimal in-memory host, against both the pinned checker source and the published 1.0.1 package. It does not prove the full ASP.NET / EF pipeline. In the consuming project, run its own build and DI / EF / integration tests, and report anything you could not run.
+
+### Expected behavior matrix
+
+| Case | Expected |
+| --- | --- |
+| Missing entity or unregistered state | Fails |
+| Required value blank | Fails |
+| Optional URL null | Passes |
+| URL with a non-HTTP(S) scheme | Fails |
+| Explicit `false` compared with `false` | Passes |
+| Absent or wrongly typed value | Fails |
+| Fixed attribute value vs. caller value | Attribute wins |
+| Runtime string | Preserved as sent |
+| Value in allowed list | Passes |
+| Nested entity missing or inactive | Fails; active passes |
+| Composite with one failing rule | Stops at that rule |
+| Two scopes | No model state leaks between them |
+| Any failure | Text is in `Message`; `Result` is not a message string |
